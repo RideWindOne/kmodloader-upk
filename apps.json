@@ -3,20 +3,22 @@
     {
       "appname": "com.ridewind.wsscrcpyweb",
       "display_name": "安卓投屏",
-      "description": "适用机型：所有 arm64（aarch64）机型。在浏览器里投屏与控制安卓设备，基于 ws-scrcpy-web 打包为 Docker 应用，NAS 上不需要安装 Node 运行时。\n\n装好后在 UGOS 桌面或 App 里点开即用，不会白屏，也不会报 cross-origin request rejected（具体原理见下方「打开方式说明」）。\n\n功能：多设备切换、画面实时同步、触控与键盘输入、设备状态显示。端口 8000。\n\n权限说明：容器需要 privileged 与 host PID，用于在配置变更后重启应用服务使其生效。首次打开可在页面内设置登录账号，也可关闭登录。\n\n打开方式说明：应用使用系统内置的页内（inner）打开方式，点开就在 UGOS 桌面或 App 的内嵌窗口里加载，不另开浏览器标签。内嵌窗口要能显示，靠的是应用自身调整 HTTP 响应头——去掉 X-Frame-Options、下发 CSP frame-ancestors、校正 Host 与 Origin，这一步只作用于自己的响应，不碰系统文件。\n\nopen fixer 说明（不改任何系统文件，只在必要时重启系统服务）：容器启动后会在后台做一次幂等修补——① 写入本应用自己的配置文件 /var/lib/ugb/com.ridewind.wsscrcpyweb/config.json 与 /volume1/@appstore/com.ridewind.wsscrcpyweb/config.json 里的 baseAccessInfo.portInfo（端口 8000、httpsEnable 关闭、httpsPort 与 urlPath 清空）。这两个文件都在应用自己的目录里，不是 NAS 的系统文件；写它是为了让应用中心的端口注册与外部访问链接生效，缺了会报网关注册失败。② 改完同步 /volume1/@appstore/com.ridewind.wsscrcpyweb/.check-upk 里记录的 md5——同样是应用目录内的校验清单，不同步的话下次装包会被判成文件被篡改。以上只在检测到配置不一致时才写入。唯一的系统级动作是：portInfo 真的发生变化后，通过 nsenter 进入宿主 PID 1 执行 systemctl restart app_serv.service，让 UGOS 的应用管理服务重新读取配置、注册端口；配置没变就不重启。除此之外不替换系统二进制、不修改 /etc、不写入任何系统目录。",
+      "description": "适用机型：所有 arm64（aarch64）与 amd64（x86-64）机型。在浏览器里投屏与控制安卓设备，基于 ws-scrcpy-web 打包为 Docker 应用，NAS 上不需要安装 Node 运行时。\n\n装好后在 UGOS 桌面或 App 里点开即用，不会白屏，也不会报 cross-origin request rejected（具体原理见下方「打开方式说明」）。\n\n功能：多设备切换、画面实时同步、触控与键盘输入、设备状态显示。端口 8000。唤出条（拖动条）宽度可在 5–10px 之间调整，默认 10px；「更多设置」里的偏好保存在服务端（存于数据目录的 prefs.json，按应用自身的登录令牌鉴权），换浏览器、换设备都还在。\n\n权限说明：容器需要 privileged 与 host PID，用于在配置变更后重启应用服务使其生效。首次打开可在页面内设置登录账号，也可关闭登录。\n\n打开方式说明：应用使用系统内置的页内（inner）打开方式，点开就在 UGOS 桌面或 App 的内嵌窗口里加载，不另开浏览器标签。内嵌窗口要能显示，靠的是应用自身调整 HTTP 响应头——去掉 X-Frame-Options、下发 CSP frame-ancestors、校正 Host 与 Origin，这一步只作用于自己的响应，不碰系统文件。\n\nopen fixer 说明（不改任何系统文件，只在必要时重启系统服务）：容器启动后会在后台做一次幂等修补——① 写入本应用自己的配置文件 /var/lib/ugb/com.ridewind.wsscrcpyweb/config.json 与 /volume1/@appstore/com.ridewind.wsscrcpyweb/config.json 里的 baseAccessInfo.portInfo（端口 8000、httpsEnable 关闭、httpsPort 与 urlPath 清空）。这两个文件都在应用自己的目录里，不是 NAS 的系统文件；写它是为了让应用中心的端口注册与外部访问链接生效，缺了会报网关注册失败。② 改完同步 /volume1/@appstore/com.ridewind.wsscrcpyweb/.check-upk 里记录的 md5——同样是应用目录内的校验清单，不同步的话下次装包会被判成文件被篡改。以上只在检测到配置不一致时才写入。唯一的系统级动作是：portInfo 真的发生变化后，通过 nsenter 进入宿主 PID 1 执行 systemctl restart app_serv.service，让 UGOS 的应用管理服务重新读取配置、注册端口；配置没变就不重启。除此之外不替换系统二进制、不修改 /etc、不写入任何系统目录。",
       "homepage_url": "https://github.com/RideWindOne/ws-scrcpy-web",
-      "updated_at": "2026-11-16",
+      "updated_at": "2026-12-05",
       "version": "0.5.11",
-      "upk_version": "0.5.11.0028",
+      "upk_version": "0.5.11.0032",
       "download_urls": {
-        "arm64": "https://github.com/RideWindOne/ws-scrcpy-web-upk/releases/download/v0.5.11.0028-arm64/arm64_nasync_com.ridewind.wsscrcpyweb_0.5.11.0028.upk"
+        "arm64": "https://github.com/RideWindOne/ws-scrcpy-web-upk/releases/download/v0.5.11.0032/arm64_nasync_com.ridewind.wsscrcpyweb_0.5.11.0032.upk",
+        "amd64": "https://github.com/RideWindOne/ws-scrcpy-web-upk/releases/download/v0.5.11.0032/amd64_nasync_com.ridewind.wsscrcpyweb_0.5.11.0032.upk"
       },
       "service_port": 8000,
       "icon_url": "https://raw.githubusercontent.com/RideWindOne/ws-scrcpy-web-upk/main/rootfs_common/icon.png",
       "download_count": 0,
       "category": "media",
       "platforms": [
-        "arm64"
+        "arm64",
+        "amd64"
       ],
       "post_install_note": "安装时可选数据目录；不选则用默认 /volume1/docker/wsdata，装上就能用。升级想沿用已有设备列表与配置，选回同一个目录即可。首次打开若提示未连接设备，先在设备上开启 adb 并把公钥加进 redroid 的 adb_keys。",
       "install_params": [
