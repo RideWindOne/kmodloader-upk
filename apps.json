@@ -106,6 +106,30 @@
       ],
       "post_install_note": "装好后在 UGOS 桌面或 App 里点开即用，端口 21010。首页可新建「网页应用」：填内网地址、选颜色，代理模式默认开（外网也能打开），需要按电脑版渲染的应用勾上「访问电脑版」。数据（卡片、收藏、历史、上游 Cookie）存在应用自己的 shared/persist 目录，升级不会丢，登录态也不用重新登。",
       "app_type": "native"
+    },
+    {
+      "appname": "com.ridewind.naswebgateway.port",
+      "display_name": "内网浏览器（端口版）",
+      "description": "绿联 UGOS 端口版：安装后由系统分配 http 动态端口（实测 12000），浏览器直连 http(s)://<NAS>:<端口>/，后端收到干净根路径，与 Docker 形态一致。\n\n通过 NAS 访问所在局域网内的设备——光猫、路由器、NAS、摄像头等，页面在你自己的浏览器里渲染，不起远端桌面、不传视频流。支持多标签并排、地址历史与收藏，登录态（上游 Cookie）持久保存在 NAS 上。\n\n默认开启鉴权（-auth=true），首次访问需在页面设置登录账号，避免同网段任何人直接打开你的内网设备。\n\n已修复：注入脚本与主界面解析地址时，主机若是 127.0.0.1 / localhost / ::1 会换回上游真实主机（端口保留），绿联桌面态下 QWRT 的 ttyd 终端不再打不开；私网目标 https 首次失败自动回落 http 重试一次（ttyd 等设备只监听明文）。\n\n本条目只提供绿联 UPK，不含飞牛 FPK。",
+      "homepage_url": "https://github.com/RideWindOne/nas-web-gateway-upk",
+      "updated_at": "2026-12-09",
+      "version": "1.0.0",
+      "upk_version": "1.0.0.0283",
+      "download_urls": {
+        "arm64": "https://github.com/RideWindOne/nas-web-gateway-upk/releases/download/v1.0.0.0283/arm64_nasync_com.ridewind.naswebgateway.port_1.0.0.0283.upk",
+        "amd64": "https://github.com/RideWindOne/nas-web-gateway-upk/releases/download/v1.0.0.0283/amd64_nasync_com.ridewind.naswebgateway.port_1.0.0.0283.upk"
+      },
+      "service_port": 12000,
+      "icon_url": "https://raw.githubusercontent.com/RideWindOne/nas-web-gateway-upk/main/port-mode/rootfs_common/icon.png",
+      "download_count": 0,
+      "category": "utility",
+      "platforms": [
+        "arm64",
+        "amd64"
+      ],
+      "post_install_note": "装好后在 UGOS 桌面或 App 里点开即用，端口由系统分配（实测 12000，以应用中心显示为准）。默认开启鉴权：首次打开需设置登录账号，之后要登录才能进导航页与代理。首页可新建「网页应用」：填内网地址、选颜色，代理模式默认开，需要电脑版渲染的勾上「访问电脑版」。卡片、收藏、历史与上游 Cookie 存放在应用自己的 data 目录，升级不丢。",
+      "app_type": "native",
+      "dynamic_port": true
     }
   ]
 }
