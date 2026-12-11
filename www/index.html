@@ -23,6 +23,24 @@
     padding:7px 14px;background:#2b6cf6;color:#fff;}
   button.ghost{background:#2a3038;color:#c8cfdb;}
   .hgroup{display:flex;gap:8px;flex-shrink:0;}
+
+  /* 模块加载开关 */
+  .bar{display:flex;align-items:center;gap:12px;background:#171b21;border:1px solid #232830;
+    border-radius:10px;padding:11px 14px;margin:8px 0 4px;}
+  .bwrap{flex:1;min-width:0;}
+  .btitle{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .bdesc{color:#8b93a1;font-size:12px;margin-top:3px;word-break:break-all;}
+  .pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:20px;
+    background:rgba(43,108,246,.18);color:#7fa8ff;}
+  .bar.off .pill{background:rgba(240,97,109,.16);color:#f0616d;}
+  .bar.off{border-color:#3a2a2e;}
+  .switch{position:relative;width:52px;height:30px;border-radius:30px;background:#2a3038;
+    padding:0;flex-shrink:0;transition:background .18s;}
+  .switch .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+    background:#8b93a1;transition:transform .18s,background .18s;}
+  .switch.on{background:#2b6cf6;}
+  .switch.on .knob{transform:translateX(22px);background:#fff;}
+  .switch[disabled]{opacity:.55;cursor:default;}
 </style>
 </head>
 <body>
@@ -34,6 +52,16 @@
     </div>
   </div>
   <div class="sub">binder_linux · rk_dma32_heap，30 秒核对一次</div>
+
+  <div class="bar" id="swBar">
+    <div class="bwrap">
+      <div class="btitle">内核模块加载 <span class="pill" id="swPill">读取中</span></div>
+      <div class="bdesc" id="swDesc">关闭后不再加载模块；升级完成后打开即可恢复</div>
+    </div>
+    <button class="switch" id="swBtn" type="button" role="switch" aria-checked="false" disabled>
+      <span class="knob"></span>
+    </button>
+  </div>
 
   <div class="tabs">
     <button class="tab on" type="button" data-pane="status">运行状态</button>
@@ -98,6 +126,69 @@
       }, 600);
     });
   }
+// 模块加载开关：真实值存在 <数据目录>/kmod.enable，由 cgi-bin/power.sh 读写
+  var swBtn = document.getElementById("swBtn");
+  var swBar = document.getElementById("swBar");
+  var swPill = document.getElementById("swPill");
+  var swDesc = document.getElementById("swDesc");
+  var swBusy = false;
+
+  function renderSwitch(d){
+    var on = !!d.enabled;
+    swBtn.className = "switch" + (on ? " on" : "");
+    swBtn.setAttribute("aria-checked", on ? "true" : "false");
+    swBar.className = "bar" + (on ? "" : " off");
+    swPill.textContent = on ? "开启" : "已关闭";
+    if(!on){
+      swDesc.textContent = "升级模式：不再加载模块（已插入的模块要重启 NAS 才消失）";
+    }else if(d.binder && d.dma){
+      swDesc.textContent = "运行中 · 两个模块均已加载，30 秒巡检一次";
+    }else{
+      swDesc.textContent = "已开启 · 模块尚未全部就绪，正在补";
+    }
+    swBtn.disabled = false;
+    if(d.writable === false){
+      swBtn.disabled = true;
+      swDesc.textContent = "数据目录不可写，开关无法保存";
+    }
+  }
+
+  function loadSwitch(){
+    fetch("cgi-bin/power.sh?_t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(renderSwitch)
+      .catch(function(){
+        swPill.textContent = "不可用";
+        swDesc.textContent = "读取开关状态失败，刷新页面重试";
+      });
+  }
+
+  swBtn.addEventListener("click", function(){
+    if(swBusy) return;
+    var willOn = swBtn.getAttribute("aria-checked") !== "true";
+    swBusy = true;
+    swBtn.disabled = true;
+    swPill.textContent = "切换中";
+    fetch("cgi-bin/power.sh", {
+      method: "POST",
+      headers: {"Content-Type": "application/x-www-form-urlencoded"},
+      body: "action=" + (willOn ? "on" : "off")
+    }).then(function(r){ return r.json(); }).then(function(d){
+      renderSwitch(d);
+      swBusy = false;
+      var st = document.getElementById("pane-status");
+      var base = st && (st.getAttribute("data-src") || st.getAttribute("src"));
+      if(base) st.setAttribute("src", base.split("?")[0] + "?_t=" + Date.now());
+    }).catch(function(){
+      swPill.textContent = "失败";
+      swDesc.textContent = "切换失败，请重试";
+      swBusy = false;
+      swBtn.disabled = false;
+    });
+  });
+
+  loadSwitch();
+  setInterval(function(){ if(!swBusy) loadSwitch(); }, 15000);
 })();
 </script>
 </body>

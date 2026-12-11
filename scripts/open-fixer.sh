@@ -37,6 +37,19 @@ patch_cfg() {
         return 2
     fi
     grep -q '"portInfo"' "$f" || { log "$tag: 写入后仍找不到 portInfo，放弃本次重启"; return 1; }
+    # 白名单开关：应用中心"添加访问路径"（自定义域名/反代入口）的入口由它控制。
+    # 升级安装时系统可能沿用旧的 config.json（值仍是 false），这里一并纠正。
+    if grep -q '"allowAddAccessPath"' "$f"; then
+        if grep -q '"allowAddAccessPath"[[:space:]]*:[[:space:]]*false' "$f"; then
+            sed -i 's|"allowAddAccessPath"[[:space:]]*:[[:space:]]*false|"allowAddAccessPath": true|' "$f" \
+                && log "$tag: allowAddAccessPath 已改为 true"
+        fi
+    else
+        sed -i '0,/"appId"/s//"allowAddAccessPath": true, "appId"/' "$f" \
+            && log "$tag: allowAddAccessPath 已补写 true"
+    fi
+    grep -q '"allowAddAccessPath"[[:space:]]*:[[:space:]]*true' "$f" \
+        || log "$tag: 警告：allowAddAccessPath 仍不是 true，添加访问路径入口可能不出现"
     return 0
 }
 

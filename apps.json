@@ -46,13 +46,13 @@
     {
       "appname": "com.ridewind.kmodloader",
       "display_name": "内核模块补全",
-      "description": "适用机型：仅限绿联 DH4300 Plus（aarch64）。自动加载 binder_linux（来自 https://github.com/hling110/binder_linux/releases/download/0.0.1/binder_linux.ko） 与 rk_dma32_heap 两个内核模块，为 Android 容器（redroid）准备 binder 与 dma-buf heap，让安卓容器能在 NAS 上跑起来。这两个模块是按 DH4300 Plus 的内核版本编译的，换机型无法加载。\n\n打开应用（端口 8099）分四个标签页：运行状态、Redroid 控制、WS 投屏容器、日志。模块状态每 30 秒核对一次，被卸载会自动补回；模块没加载成功时不会启动容器。\n\nRedroid 页可填写 SN 与机型（品牌 / 型号 / 设备代号，SN 支持一键重新生成）后一键部署或重建；WS 投屏页可新建 ws-scrcpy-web 容器，自定义宿主端口与域名白名单。配置与日志位于 /volume1/docker/kmod-app/data。\n\n权限说明：需要 privileged 权限与 Docker socket，用于装载内核模块和管理容器。\n\n打开方式说明：应用使用系统内置的页内（inner）打开方式，点开就在 UGOS 桌面或 App 的内嵌窗口里加载，不另开浏览器标签；内嵌靠应用自身调整响应头（去掉 X-Frame-Options、下发 CSP frame-ancestors），不替换系统二进制、不修改系统服务。\n\nopen fixer 说明（不改任何系统文件，只在必要时重启系统服务）：容器启动后会在后台做一次幂等修补——① 写入本应用自己的配置文件 /var/lib/ugb/com.ridewind.kmodloader/config.json 与 /volume1/@appstore/com.ridewind.kmodloader/config.json 里的 baseAccessInfo.portInfo（端口 8099、httpsEnable 关闭、httpsPort 与 urlPath 清空）。这两个文件都在应用自己的目录里，不是 NAS 的系统文件；写它是为了让应用中心的端口注册与外部访问链接生效，缺了会报网关注册失败。② 改完同步 /volume1/@appstore/com.ridewind.kmodloader/.check-upk 里记录的 md5——同样是应用目录内的校验清单，不同步的话下次装包会被判成文件被篡改。以上只在检测到配置不一致时才写入。唯一的系统级动作是：portInfo 真的发生变化后，通过 nsenter 进入宿主 PID 1 执行 systemctl restart app_serv.service，让 UGOS 的应用管理服务重新读取配置、注册端口；配置没变就不重启。除此之外不替换系统二进制、不修改 /etc、不写入任何系统目录。",
+      "description": "适用机型：仅限绿联 DH4300 Plus（aarch64）。自动加载 binder_linux（来自 https://github.com/hling110/binder_linux/releases/download/0.0.1/binder_linux.ko） 与 rk_dma32_heap 两个内核模块，为 Android 容器（redroid）准备 binder 与 dma-buf heap，让安卓容器能在 NAS 上跑起来。这两个模块是按 DH4300 Plus 的内核版本编译的，换机型无法加载。\n\n打开应用（端口 8099）分四个标签页：运行状态、Redroid 控制、WS 投屏容器、日志。模块状态每 30 秒核对一次，被卸载会自动补回；模块没加载成功时不会启动容器。\n\nRedroid 页可填写 SN 与机型（品牌 / 型号 / 设备代号，SN 支持一键重新生成）后一键部署或重建；WS 投屏页可新建 ws-scrcpy-web 容器，自定义宿主端口与域名白名单。配置与日志位于 /volume1/docker/kmod-app/data。\n\n首页提供「内核模块加载」总开关：绿联系统升级会校验内核模块，带着 binder_linux / rk_dma32_heap 无法通过升级检查。升级前关闭开关并重启 NAS（关闭只停止后续加载，已插入的模块要重启才消失），升级完成后再打开，30 秒内自动恢复加载。\n\n权限说明：需要 privileged 权限与 Docker socket，用于装载内核模块和管理容器。\n\n打开方式说明：应用使用系统内置的页内（inner）打开方式，点开就在 UGOS 桌面或 App 的内嵌窗口里加载，不另开浏览器标签；内嵌靠应用自身调整响应头（去掉 X-Frame-Options、下发 CSP frame-ancestors），不替换系统二进制、不修改系统服务。\n\nopen fixer 说明（不改任何系统文件，只在必要时重启系统服务）：容器启动后会在后台做一次幂等修补——① 写入本应用自己的配置文件 /var/lib/ugb/com.ridewind.kmodloader/config.json 与 /volume1/@appstore/com.ridewind.kmodloader/config.json 里的 baseAccessInfo.portInfo（端口 8099、httpsEnable 关闭、httpsPort 与 urlPath 清空）。这两个文件都在应用自己的目录里，不是 NAS 的系统文件；写它是为了让应用中心的端口注册与外部访问链接生效，缺了会报网关注册失败。② 改完同步 /volume1/@appstore/com.ridewind.kmodloader/.check-upk 里记录的 md5——同样是应用目录内的校验清单，不同步的话下次装包会被判成文件被篡改。以上只在检测到配置不一致时才写入。唯一的系统级动作是：portInfo 真的发生变化后，通过 nsenter 进入宿主 PID 1 执行 systemctl restart app_serv.service，让 UGOS 的应用管理服务重新读取配置、注册端口；配置没变就不重启。除此之外不替换系统二进制、不修改 /etc、不写入任何系统目录。",
       "homepage_url": "https://github.com/RideWindOne/kmodloader-upk",
-      "updated_at": "2026-11-16",
+      "updated_at": "2026-12-11",
       "version": "1.0.0",
-      "upk_version": "1.0.0.0034",
+      "upk_version": "1.0.0.0036",
       "download_urls": {
-        "arm64": "https://github.com/RideWindOne/kmodloader-upk/releases/download/v1.0.0.0034/arm64_nasync_com.ridewind.kmodloader_1.0.0.0034.upk"
+        "arm64": "https://github.com/RideWindOne/kmodloader-upk/releases/download/v1.0.0.0036/arm64_nasync_com.ridewind.kmodloader_1.0.0.0036.upk"
       },
       "service_port": 8099,
       "icon_url": "https://raw.githubusercontent.com/RideWindOne/kmodloader-upk/main/rootfs_common/icon.png",

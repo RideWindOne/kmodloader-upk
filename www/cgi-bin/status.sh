@@ -16,7 +16,21 @@ heaps="$(ls /host-dma-heap 2>/dev/null || ls /dev/dma_heap 2>/dev/null)"
 heaps="$(printf '%s' "$heaps" | tr '\n' ' ')"
 [ -z "$heaps" ] && heaps="（空）"
 
-logtail="$(tail -n 8 /data/kmod.log 2>/dev/null | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
+if [ -n "${DATA_DIR:-}" ]; then
+    D="$DATA_DIR"
+elif [ -d /user-data ]; then
+    D=/user-data
+else
+    D=/data
+fi
+
+if [ "$(cat "$D/kmod.enable" 2>/dev/null | tr -d ' \t\r\n')" = "0" ]; then
+    sw_html="<span class='bad'>已关闭（不加载）</span>"
+else
+    sw_html="<span class='ok'>开启</span>"
+fi
+
+logtail="$(tail -n 8 "$D/kmod.log" 2>/dev/null | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
 [ -z "$logtail" ] && logtail="（暂无日志）"
 
 # 真实宿主目录。容器已挂宿主 docker socket，直接问 docker 拿自己的挂载源，
@@ -57,14 +71,22 @@ cat <<EOF
   .bad{color:#f0616d;font-weight:600;}
   .log{background:#12161b;border-radius:8px;padding:10px 12px;color:#a9b3c1;
     font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;}
+  .note{color:#7d8695;font-size:11.5px;line-height:1.75;margin:0 0 12px;
+    padding-left:12px;border-left:2px solid #2a3038;}
+  .note b{color:#c8cfdb;font-weight:600;}
   .foot{color:#6f7887;font-size:11px;margin-top:8px;}
 </style></head>
 <body>
 <table>
+  <tr><td class="k">模块加载开关</td><td>$sw_html</td></tr>
   <tr><td class="k">binder_linux</td><td>$(mod_state binder_linux)</td></tr>
   <tr><td class="k">rk_dma32_heap</td><td>$(mod_state rk_dma32_heap)</td></tr>
   <tr><td class="k">/dev/dma_heap</td><td>$heaps</td></tr>
 </table>
+<div class="note">
+  绿联系统升级会校验内核模块，带着 binder_linux / rk_dma32_heap 无法通过升级检查。<br>
+  升级前请<b>关闭上面的开关并重启 NAS</b>——关闭只停止后续加载，已插入的模块要重启才消失；升级完成后再回到本页打开，30 秒内自动恢复。
+</div>
 <div class="log">$logtail</div>
 <div class="foot">每 5 秒自动刷新 · $data_hint</div>
 </body></html>

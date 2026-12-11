@@ -13,11 +13,21 @@ fi
 mkdir -p "$DATA_DIR" 2>/dev/null || true
 LOG="$DATA_DIR/kmod.log"
 STATE="$DATA_DIR/kmod.state"
+# 模块加载总开关：文件内容 1=加载（默认），0=不加载（升级模式）
+ENABLE_FILE="$DATA_DIR/kmod.enable"
 
 log() {
     line="$(date '+%F %T') $*"
     printf '%s\n' "$line"
     printf '%s\n' "$line" >>"$LOG" 2>/dev/null || true
+}
+
+# 模块加载总开关：只有显式写成 0 才停加载，文件缺失/其他值都按开启处理，
+# 保证老部署升级镜像后行为不变。
+kmod_enabled() {
+    v="$(cat "$ENABLE_FILE" 2>/dev/null | tr -d ' \t\r\n')"
+    [ "$v" = "0" ] && return 1
+    return 0
 }
 
 # insmod 幂等：/proc/modules 里已有就跳过；内核返回 File exists 也视为已加载
@@ -69,7 +79,10 @@ else
     busybox httpd -p 8099 -h /www 2>>"$LOG" || log "状态页 httpd 不可用"
 fi
 
-log "kmod-loader 启动，内核 $(uname -r)，dma_heap: [$(dma_heaps)]"
+log "kmod-loader 启动，内核 $(uname -r)，dma_heap: [$(dma_heaps)]，模块加载 $(kmod_enabled && echo 开启 || echo 关闭)"
+if ! kmod_enabled; then
+    log "开关为关闭：跳过加载，已插入的模块不会卸载；系统升级请重启 NAS 后再打开开关"
+fi
 
 # 伴生逻辑（原 open-fixer 容器已合并进来）：安装收尾后补 portInfo 并让 app_serv 重新注册。
 # 后台跑，不影响下面的模块巡检主循环。
@@ -78,9 +91,20 @@ if [ -x /opt/bin/open-fixer.sh ]; then
     /opt/bin/open-fixer.sh >/dev/null 2>&1 &
 fi
 
-# 常驻：每 30 秒核对一次，模块被卸载（或被别的应用抢先加载）时自动补上
+# 常驻：每 30 秒核对一次，模块被卸载（或被别的应用抢先加载）时自动补上。
+# 开关关掉后本循环空转，但每轮重读开关文件，页面上打开后 30 秒内自动恢复加载。
 last=""
 while :; do
+    if ! kmod_enabled; then
+        if [ "$last" != "disabled" ]; then
+            printf '%s\n' "disabled" >"$STATE" 2>/dev/null || true
+            log "状态 disabled（模块加载开关已关闭，跳过巡检）"
+            last="disabled"
+        fi
+        sleep 30
+        continue
+    fi
+
     ensure_module binder_linux;  b=$?
     ensure_module rk_dma32_heap; d=$?
     # 模块是本轮才插进去的：若 redroid 已经先一步被 docker 自启动，它启动时没有 binder，

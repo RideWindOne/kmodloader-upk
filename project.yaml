@@ -12,6 +12,9 @@ is_docker_app: true
 depend_docker_version: 1.21.0.0054
 depend_fw_version: 1.13.0.0000
 port: 8099
+# 允许用户在应用中心为这个应用添加访问路径（自定义域名/反向代理入口）。
+# 不打开这个开关，应用详情页里就没有"添加访问路径"入口，只能走默认网关地址。
+allow_add_access_path: true
 # 与 ws-scrcpy-web 原生包（页内显示已验证）一致：proxy_path 必须为 "/"，
 # 否则网关只静态 serve www/、永远不到容器；open_type 用 inner 才会在
 # UGOS 窗口/App 内嵌打开，而不是开新窗口或跳浏览器。
