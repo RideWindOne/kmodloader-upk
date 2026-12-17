@@ -106,8 +106,6 @@ cat <<EOF
   code{color:#9fb4d6;word-break:break-all;}
 </style></head><body>
 
-<a class="back" href="ws.sh">‹ 返回投屏容器</a>
-
 <div class="row"><span class="k">凭证状态</span><span class="v">$STATUS</span></div>
 <div class="row"><span class="k">Token</span><span class="v">$TOKEN_MASK</span></div>
 <div class="row"><span class="k">保存时间</span><span class="v">$TS_SHOW</span></div>
