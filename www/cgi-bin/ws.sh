@@ -102,11 +102,16 @@ detect_docker_base() {
     esac
 }
 DBASE="${DOCKER_BASE_CONF:-$(detect_docker_base)}"
-GW_URL=''
 ACC_HOST="${HTTP_HOST:-}"
-case "$ACC_HOST" in
-  app-*-*) GW_URL="https://app-${WS_PORT}-${ACC_HOST#app-*-}";;
-esac
+DHOST="$DIRECT_HOST"
+if [ -z "$DHOST" ]; then
+    case "$ACC_HOST" in
+        app-*-*) DHOST="app-${WS_PORT}-${ACC_HOST#app-*-}";;
+        "")      DHOST="127.0.0.1";;
+        *)       DHOST="${ACC_HOST%%:*}";;
+    esac
+fi
+DIRECT_URL="http://${DHOST}:${WS_PORT}/"
 
 W_STATE="$(state_of "$WSS")"
 W_IMG_OK="未拉取"; docker image inspect "$WSS_IMAGE" >/dev/null 2>&1 && W_IMG_OK="已就绪"
@@ -187,12 +192,9 @@ cat <<EOF
 <div class="row"><span class="k">镜像（${WSS_IMAGE}）</span>
   <span class="$([ "$W_IMG_OK" = "已就绪" ] && echo on || echo off)">$W_IMG_OK</span></div>
 <div class="row"><span class="k">宿主端口</span><span class="v">${WS_PORT}</span></div>
-<div class="row"><span class="k">打开地址</span><span class="v">${GW_URL:-直连 ${DIRECT_HOST:-本机}:${WS_PORT}}</span></div>
-<div class="openrow"><a class="btninline" href="open.sh?port=${WS_PORT}" target="_blank" rel="noopener">打开投屏 ›</a></div>
-<div class="hint">走绿联网关，点按钮现换一次性凭证再打开，手机端不用登录。</div>
-<div class="row"><span class="k">绿联凭证</span>
-  <span class="v">$CRED_STATE <a href="ugcred.sh">设置</a></span></div>
-<div class="hint">$CRED_TIP</div>
+<div class="row"><span class="k">直连地址</span><span class="v">${DIRECT_URL}</span></div>
+<div class="openrow"><a class="btninline" href="wsv.sh?port=${WS_PORT}">打开投屏 ›</a></div>
+<div class="hint">直连打开，不用凭证也不用登录；手机要和 NAS 在同一局域网。</div>
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>
