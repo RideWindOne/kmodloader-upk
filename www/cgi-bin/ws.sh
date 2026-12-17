@@ -112,6 +112,10 @@ if [ -z "$DHOST" ]; then
     esac
 fi
 DIRECT_URL="http://${DHOST}:${WS_PORT}/"
+GW_HOST="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
+BACKEND_URL="http://${GW_HOST:-127.0.0.1}:${WS_PORT}/"
+BACKEND_STATE='<span class="off">不可达</span>'
+wget -q -O /dev/null -T2 "$BACKEND_URL" 2>/dev/null && BACKEND_STATE='<span class="on">可访问</span>'
 
 W_STATE="$(state_of "$WSS")"
 W_IMG_OK="未拉取"; docker image inspect "$WSS_IMAGE" >/dev/null 2>&1 && W_IMG_OK="已就绪"
@@ -197,6 +201,7 @@ cat <<EOF
 <div class="row"><span class="k">局域网直连</span>
   <span class="v"><a href="${DIRECT_URL}" target="_blank" rel="noopener">${DIRECT_URL}</a></span></div>
 <div class="hint">同一 Wi-Fi 下走这条更快；已经进了投屏要回控制页，点 <a href="/scr/off">退出投屏模式</a>。</div>
+<div class="row"><span class="k">后端目标</span><span class="v">${BACKEND_URL} ${BACKEND_STATE}</span></div>
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>
