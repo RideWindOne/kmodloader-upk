@@ -111,7 +111,25 @@ if [ -z "$DHOST" ]; then
         *)       DHOST="${ACC_HOST%%:*}";;
     esac
 fi
-DIRECT_URL="http://${DHOST}:${WS_PORT}/"
+LAN_IP="$(printf '%s' "${ACC_HOST%%:*}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$')"
+if [ -z "$LAN_IP" ]; then
+    case "$DIRECT_HOST" in
+        ''|auto|AUTO|0) ;;
+        *) LAN_IP="$DIRECT_HOST" ;;
+    esac
+fi
+# DIRECT_HOST=auto 时用 wsrouter 运行时记下的最近访问 IP（换 IP 后自动跟上）
+if [ -z "$LAN_IP" ] && [ -r /data/kmod-tls/learned_hosts ]; then
+    LAN_IP="$(grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' /data/kmod-tls/learned_hosts | tail -1)"
+fi
+DIRECT_URL=""
+GW_PORTLINE=""
+LAN_ROW=""
+if [ -n "$LAN_IP" ]; then
+    DIRECT_URL="https://${LAN_IP}:8099/scr/"
+    GW_PORTLINE="https://${LAN_IP}:8099"
+    LAN_ROW="<div class=\"row\"><span class=\"k\">局域网直连</span><span class=\"v\"><a href=\"${DIRECT_URL}\" target=\"_blank\" rel=\"noopener\">${DIRECT_URL}</a></span></div>"
+fi
 GW_HOST="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
 BACKEND_URL="http://${GW_HOST:-127.0.0.1}:${WS_PORT}/"
 BACKEND_STATE='<span class="off">不可达</span>'
@@ -196,12 +214,14 @@ cat <<EOF
 <div class="row"><span class="k">镜像（${WSS_IMAGE}）</span>
   <span class="$([ "$W_IMG_OK" = "已就绪" ] && echo on || echo off)">$W_IMG_OK</span></div>
 <div class="row"><span class="k">宿主端口</span><span class="v">${WS_PORT}</span></div>
-<div class="openrow"><a class="btninline" href="/scr/on">打开投屏 ›</a></div>
-<div class="hint">后端反代打开，不用凭证也不用登录；手机和 NAS 不在同一个局域网也能用。</div>
-<div class="row"><span class="k">局域网直连</span>
-  <span class="v"><a href="${DIRECT_URL}" target="_blank" rel="noopener">${DIRECT_URL}</a></span></div>
-<div class="hint">同一 Wi-Fi 下走这条更快；已经进了投屏要回控制页，点 <a href="/scr/off">退出投屏模式</a>。</div>
-<div class="row"><span class="k">后端目标</span><span class="v">${BACKEND_URL} ${BACKEND_STATE}</span></div>
+<div class="openrow"><a id="openScr" class="btninline" href="/scr/" target="_blank" rel="noopener">打开投屏 ›</a></div>
+${LAN_ROW}
+<script>
+(function(){var a=document.getElementById('openScr');if(!a)return;var l=window.location;
+if(l.protocol==='https:'){a.href='/scr/';return;}
+if(l.hostname==='localhost'||l.hostname==='127.0.0.1'){a.href='/scr/';return;}
+a.href='https://'+l.hostname+':8099/scr/';})();
+</script>
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>

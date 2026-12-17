@@ -78,6 +78,33 @@ WSPORT="$(sed -n 's/^PORT=//p' "$DATA_DIR/ws.conf" 2>/dev/null | head -1 | tr -d
 case "$WSPORT" in ''|*[!0-9]*) WSPORT=8000 ;; esac
 GW="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
 WSTARGET="${GW:-127.0.0.1}:$WSPORT"
+# 自签证书里要写进的 NAS 局域网地址。容器自己只有 docker 网段网卡，看不到 br0；
+# 只有 pid:host 时才能进宿主网络命名空间取到。取不到就让 DIRECT_HOST 保持 auto，
+# 由 wsrouter 在有人用新 IP 访问时自己补签证书 —— 换 IP 不需要改任何配置。
+host_ip_list() {
+    [ "$(readlink /proc/1/ns/net 2>/dev/null)" = "$(readlink /proc/self/ns/net 2>/dev/null)" ] && return 0
+    nsenter -t 1 -n ip -4 -o addr show scope global 2>/dev/null \
+      | awk '$2 !~ /^(lo|docker|br-|veth|virbr|tun|tap)/ {print $4}' \
+      | cut -d/ -f1 | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'
+}
+HOST_IPS="$(host_ip_list | awk '!seen[$0]++')"
+# 优先非 docker 默认桥网段（172.17~172.29），全被过滤时退第一个
+HOST_IP="$(printf '%s\n' "$HOST_IPS" | grep -vE '^172\.(1[7-9]|2[0-9])\.' | head -1)"
+[ -z "$HOST_IP" ] && HOST_IP="$(printf '%s\n' "$HOST_IPS" | head -1)"
+OLD_HOST="$(sed -n 's/^DIRECT_HOST=//p' "$DATA_DIR/ws.conf" 2>/dev/null | head -1 | tr -d ' \r')"
+DIRECT_HOST_IP="$OLD_HOST"
+case "$OLD_HOST" in
+    ''|auto|AUTO|AUTO_DETECT|0) DIRECT_HOST_IP="${HOST_IP:-auto}" ;;
+    *) [ -n "$HOST_IP" ] && { printf '%s\n' "$HOST_IPS" | grep -qx "$OLD_HOST" || DIRECT_HOST_IP="$HOST_IP"; } ;;
+esac
+if [ "$OLD_HOST" != "$DIRECT_HOST_IP" ] && [ -n "$DIRECT_HOST_IP" ]; then
+    if grep -q '^DIRECT_HOST=' "$DATA_DIR/ws.conf" 2>/dev/null; then
+        sed -i "s|^DIRECT_HOST=.*|DIRECT_HOST=$DIRECT_HOST_IP|" "$DATA_DIR/ws.conf"
+    else
+        echo "DIRECT_HOST=$DIRECT_HOST_IP" >>"$DATA_DIR/ws.conf"
+    fi
+    log "局域网地址自动更新：${OLD_HOST:-空} → $DIRECT_HOST_IP"
+fi
 
 if [ -x /usr/local/bin/wsrouter ]; then
     HTTPD_PORT=8098
@@ -93,7 +120,18 @@ else
 fi
 
 if [ -x /usr/local/bin/wsrouter ]; then
+    TLS_HOSTS=""
+    case "$DIRECT_HOST_IP" in ''|auto|AUTO|0) ;; *) TLS_HOSTS="$DIRECT_HOST_IP" ;; esac
+    if [ -n "$HOST_IPS" ]; then
+        ALL_IPS="$(printf '%s\n' "$HOST_IPS" | tr '\n' ',' | sed 's/,$//')"
+        if [ -z "$TLS_HOSTS" ]; then
+            TLS_HOSTS="$ALL_IPS"
+        else
+            case ",$ALL_IPS," in *",$TLS_HOSTS,"*) TLS_HOSTS="$ALL_IPS" ;; *) TLS_HOSTS="$TLS_HOSTS,$ALL_IPS" ;; esac
+        fi
+    fi
     ROUTER_LISTEN=0.0.0.0:8099 ROUTER_HTTPD=127.0.0.1:8098 ROUTER_TARGET="$WSTARGET" \
+        ROUTER_TLS_HOSTS="$TLS_HOSTS" \
         /usr/local/bin/wsrouter >>"$LOG" 2>&1 &
     log "wsrouter 已启动：8099 → $WSTARGET（httpd 127.0.0.1:$HTTPD_PORT）"
 fi
