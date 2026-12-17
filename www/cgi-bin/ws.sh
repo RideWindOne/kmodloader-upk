@@ -26,6 +26,8 @@ urldecode() {
     esac
 done <"$CONF"
 
+[ -z "$DIRECT_HOST" ] && DIRECT_HOST="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
+
 [ -f "$WCONF" ] && while IFS='=' read -r k v; do
     case "$k" in
         PORT) [ -n "$v" ] && WS_PORT="$v" ;;
@@ -80,8 +82,6 @@ case "$ACTION" in
     wss_remove) write_wsconf; docker rm -f "$WSS" >/dev/null 2>&1 ;;
 esac
 
-# 凭证只用来渲染状态；真正的换 token 在点开「打开投屏」时由 open.sh 现算
-ug_load
 
 state_of() {
     n="$1"
@@ -132,13 +132,7 @@ case "$HOST" in
 esac
 [ -z "$WS_URL" ] && [ -n "$HOST" ] && WS_URL="http://${HOST}:${WS_PORT}"
 
-if [ "$UG_SAVED" = "1" ]; then
-    CRED_STATE='<span class="on">已保存</span>'
-    CRED_TIP="保存于 ${UG_TS}"
-else
-    CRED_STATE='<span class="off">未保存</span>'
-    CRED_TIP="还没有保存面板凭证，点右侧「设置」录一次"
-fi
+DIRECT_URL="http://${DIRECT_HOST:-127.0.0.1}:${WS_PORT}/"
 
 echo "Content-Type: text/html; charset=utf-8"
 echo "Cache-Control: no-store"
@@ -181,11 +175,9 @@ cat <<EOF
 <div class="row"><span class="k">镜像（${WSS_IMAGE}）</span>
   <span class="$([ "$W_IMG_OK" = "已就绪" ] && echo on || echo off)">$W_IMG_OK</span></div>
 <div class="row"><span class="k">宿主端口</span><span class="v">${WS_PORT}</span></div>
-<div class="openrow"><a class="btninline" href="open.sh?port=${WS_PORT}" target="_blank" rel="noopener">打开投屏 ›</a></div>
-<div class="hint">点一下自动换凭证直开，不用登录；局域网直连则直接打开。</div>
-<div class="row"><span class="k">绿联凭证</span>
-  <span class="v">$CRED_STATE <a href="ugcred.sh">设置</a></span></div>
-<div class="hint">$CRED_TIP</div>
+<div class="row"><span class="k">直连地址</span>
+  <span class="v">$DIRECT_URL</span></div>
+<div class="openrow"><a class="btninline" href="$DIRECT_URL" target="_blank" rel="noopener">打开投屏 ›</a></div>
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>
