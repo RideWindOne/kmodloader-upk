@@ -192,9 +192,11 @@ cat <<EOF
 <div class="row"><span class="k">镜像（${WSS_IMAGE}）</span>
   <span class="$([ "$W_IMG_OK" = "已就绪" ] && echo on || echo off)">$W_IMG_OK</span></div>
 <div class="row"><span class="k">宿主端口</span><span class="v">${WS_PORT}</span></div>
-<div class="row"><span class="k">直连地址</span><span class="v">${DIRECT_URL}</span></div>
-<div class="openrow"><a class="btninline" href="wsv.sh?port=${WS_PORT}">打开投屏 ›</a></div>
-<div class="hint">直连打开，不用凭证也不用登录；手机要和 NAS 在同一局域网。</div>
+<div class="openrow"><a class="btninline" href="/scr/on">打开投屏 ›</a></div>
+<div class="hint">后端反代打开，不用凭证也不用登录；手机和 NAS 不在同一个局域网也能用。</div>
+<div class="row"><span class="k">局域网直连</span>
+  <span class="v"><a href="${DIRECT_URL}" target="_blank" rel="noopener">${DIRECT_URL}</a></span></div>
+<div class="hint">同一 Wi-Fi 下走这条更快；已经进了投屏要回控制页，点 <a href="/scr/off">退出投屏模式</a>。</div>
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>

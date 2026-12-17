@@ -72,11 +72,30 @@ dma_heaps() {
 mkdir -p /www/api/ugreen 2>/dev/null || true
 printf '%s\n' '{"code":0,"success":true}' >/www/api/ugreen/auth 2>/dev/null || true
 
-# busybox-extras 的 httpd 提供状态页，端口与 project.yaml 的 port 一致
-if [ -x /usr/sbin/httpd ]; then
-    /usr/sbin/httpd -p 8099 -h /www 2>>"$LOG" || log "状态页 httpd 启动失败"
+# 前端路由器：把 ws-scrcpy（宿主 8000）反代到本容器 8099，含 WebSocket，
+# 这样手机不在同一局域网时也能由后端直连打开投屏。没有二进制时退回 httpd 独占 8099。
+WSPORT="$(sed -n 's/^PORT=//p' "$DATA_DIR/ws.conf" 2>/dev/null | head -1 | tr -d ' \r')"
+case "$WSPORT" in ''|*[!0-9]*) WSPORT=8000 ;; esac
+GW="$(ip route 2>/dev/null | awk '/^default/{print $3; exit}')"
+WSTARGET="${GW:-127.0.0.1}:$WSPORT"
+
+if [ -x /usr/local/bin/wsrouter ]; then
+    HTTPD_PORT=8098
 else
-    busybox httpd -p 8099 -h /www 2>>"$LOG" || log "状态页 httpd 不可用"
+    HTTPD_PORT=8099
+fi
+
+# busybox-extras 的 httpd 提供状态页
+if [ -x /usr/sbin/httpd ]; then
+    /usr/sbin/httpd -p 127.0.0.1:$HTTPD_PORT -h /www 2>>"$LOG" || log "状态页 httpd 启动失败"
+else
+    busybox httpd -p 127.0.0.1:$HTTPD_PORT -h /www 2>>"$LOG" || log "状态页 httpd 不可用"
+fi
+
+if [ -x /usr/local/bin/wsrouter ]; then
+    ROUTER_LISTEN=0.0.0.0:8099 ROUTER_HTTPD=127.0.0.1:8098 ROUTER_TARGET="$WSTARGET" \
+        /usr/local/bin/wsrouter >>"$LOG" 2>&1 &
+    log "wsrouter 已启动：8099 → $WSTARGET（httpd 127.0.0.1:$HTTPD_PORT）"
 fi
 
 log "kmod-loader 启动，内核 $(uname -r)，dma_heap: [$(dma_heaps)]，模块加载 $(kmod_enabled && echo 开启 || echo 关闭)"
