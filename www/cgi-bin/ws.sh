@@ -131,7 +131,7 @@ esac
 
 if [ "$UG_SAVED" = "1" ]; then
     CRED_STATE='<span class="on">已保存</span>'
-    CRED_TIP="面板 ${UG_HOST} · 保存于 ${UG_TS}"
+    CRED_TIP="保存于 ${UG_TS}"
 else
     CRED_STATE='<span class="off">未保存</span>'
     CRED_TIP="还没有保存面板凭证，点右侧「设置」录一次"
@@ -167,8 +167,9 @@ cat <<EOF
   .btnline{flex:1 1 42%;min-height:42px;display:flex;align-items:center;justify-content:center;
     background:#2a3040;color:#e6e9ef;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;}
   .btnline.primary{background:#2565d8;color:#fff;}
-  .btninline{display:inline-block;background:#2565d8;color:#fff;padding:8px 14px;
-    border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;}
+  .openrow{margin:12px 0 8px;}
+  .btninline{display:block;background:#2565d8;color:#fff;padding:13px 16px;text-align:center;
+    border-radius:8px;font-size:15px;font-weight:600;text-decoration:none;}
   .foot{margin-top:16px;color:#6f7887;font-size:11px;border-top:1px solid #232830;padding-top:8px;}
 </style></head><body>
 
@@ -177,9 +178,8 @@ cat <<EOF
 <div class="row"><span class="k">镜像（${WSS_IMAGE}）</span>
   <span class="$([ "$W_IMG_OK" = "已就绪" ] && echo on || echo off)">$W_IMG_OK</span></div>
 <div class="row"><span class="k">宿主端口</span><span class="v">${WS_PORT}</span></div>
-<div class="row"><span class="k">打开投屏</span>
-  <span class="v"><a class="btninline" href="open.sh?port=${WS_PORT}" target="_blank" rel="noopener">打开投屏 ›</a></span></div>
-<div class="hint">点按钮时自动用绿联凭证换一次性链接再打开，手机端不用登录；局域网直连时直接打开原地址 ${WS_URL}。</div>
+<div class="openrow"><a class="btninline" href="open.sh?port=${WS_PORT}" target="_blank" rel="noopener">打开投屏 ›</a></div>
+<div class="hint">点一下自动换凭证直开，不用登录；局域网直连则直接打开。</div>
 <div class="row"><span class="k">绿联凭证</span>
   <span class="v">$CRED_STATE <a href="ugcred.sh">设置</a></span></div>
 <div class="hint">$CRED_TIP</div>

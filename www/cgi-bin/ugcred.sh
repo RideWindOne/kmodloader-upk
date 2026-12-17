@@ -33,9 +33,10 @@ case "$ACTION" in
             MSG="没解析出 Cookie：请确认 cURL 里带 Cookie 头或 -b 参数"
             MSG_CLS="bad"
         elif [ -z "$UG_HOST" ]; then
-            MSG="没解析出面板地址：请在下方填写面板域名（如 xxxx.cn89.ug.link）"
-            MSG_CLS="bad"
-        else
+            UG_HOST="$(ug_guess_host)"
+            [ -z "$UG_HOST" ] && { MSG="没解析出面板地址：请在面板网页上重新复制一次 cURL（需带 Referer 或请求地址）"; MSG_CLS="bad"; }
+        fi
+        if [ -z "$MSG" ]; then
             UG_TS="$(date '+%F %T')"
             if ug_save; then
                 ug_load
@@ -59,8 +60,6 @@ case "$ACTION" in
         ;;
 esac
 
-[ -z "$F_HOST" ] && F_HOST="$(ug_guess_host)"
-
 if [ "$UG_SAVED" = "1" ]; then
     STATUS='<span class="ok">已保存</span>'
     TOKEN_TAIL="$(printf '%s' "$UG_TOKEN" | sed -n 's/.*\(.\{4\}\)$/\1/p')"
@@ -69,7 +68,6 @@ else
     STATUS='<span class="off">未保存</span>'
     TOKEN_MASK="—"
 fi
-HOST_SHOW="${UG_HOST:-—}"
 TS_SHOW="${UG_TS:-—}"
 
 echo "Content-Type: text/html; charset=utf-8"
@@ -111,7 +109,6 @@ cat <<EOF
 <a class="back" href="ws.sh">‹ 返回投屏容器</a>
 
 <div class="row"><span class="k">凭证状态</span><span class="v">$STATUS</span></div>
-<div class="row"><span class="k">面板地址</span><span class="v">$HOST_SHOW</span></div>
 <div class="row"><span class="k">Token</span><span class="v">$TOKEN_MASK</span></div>
 <div class="row"><span class="k">保存时间</span><span class="v">$TS_SHOW</span></div>
 $([ -n "$MSG" ] && printf '<div class="msg %s">%s</div>' "$MSG_CLS" "$(ug_html_escape "$MSG")")
@@ -120,10 +117,6 @@ $([ -n "$MSG" ] && printf '<div class="msg %s">%s</div>' "$MSG_CLS" "$(ug_html_e
   <div class="sec">粘贴面板请求的 cURL</div>
   <textarea name="curl" rows="8" placeholder="面板网页上 F12 → Network → 右键任意请求 → Copy as cURL"></textarea>
   <div class="hint">浏览器里打开面板（桌面版），按 F12 打开开发者工具，在 Network 里随便点一条面板接口，右键 Copy as cURL，整段粘进来。需要里面带 Cookie 与 X-Ugreen-Token 两个头。</div>
-
-  <div class="sec">面板地址（留空按当前页面推断）</div>
-  <input type="text" name="host" value="$(ug_html_escape "$F_HOST")">
-  <div class="hint">形如 <code>xxxx.cn89.ug.link</code>，不要带 https:// 与路径。粘贴的 cURL 里能解析出来时会以 cURL 为准。</div>
 
   <div class="btns">
     <button type="submit" name="action" value="save">保存并自检</button>
