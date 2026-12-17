@@ -167,9 +167,9 @@ cat <<EOF
   .btnline{flex:1 1 42%;min-height:42px;display:flex;align-items:center;justify-content:center;
     background:#2a3040;color:#e6e9ef;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;}
   .btnline.primary{background:#2565d8;color:#fff;}
-  .openrow{margin:12px 0 8px;}
-  .btninline{display:block;background:#2565d8;color:#fff;padding:13px 16px;text-align:center;
-    border-radius:8px;font-size:15px;font-weight:600;text-decoration:none;}
+  .openrow{margin:10px 0 6px;text-align:right;}
+  .btninline{display:inline-block;background:#2565d8;color:#fff;padding:8px 16px;
+    border-radius:7px;font-size:13px;font-weight:600;text-decoration:none;}
   .foot{margin-top:16px;color:#6f7887;font-size:11px;border-top:1px solid #232830;padding-top:8px;}
 </style></head><body>
 
