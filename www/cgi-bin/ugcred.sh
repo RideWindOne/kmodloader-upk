@@ -116,7 +116,7 @@ $([ -n "$MSG" ] && printf '<div class="msg %s">%s</div>' "$MSG_CLS" "$(ug_html_e
 <form method="post" action="ugcred.sh">
   <div class="sec">粘贴面板请求的 cURL</div>
   <textarea name="curl" rows="8" placeholder="面板网页上 F12 → Network → 右键任意请求 → Copy as cURL"></textarea>
-  <div class="hint">浏览器里打开面板（桌面版），按 F12 打开开发者工具，在 Network 里随便点一条面板接口，右键 Copy as cURL，整段粘进来。需要里面带 Cookie 与 X-Ugreen-Token 两个头。</div>
+  <div class="hint">面板里按 F12 → Network，找 dockerToken?port=… 那条请求，右键 Copy as cURL，整段粘进来。凭证等同面板会话，只存在本机。</div>
 
   <div class="btns">
     <button type="submit" name="action" value="save">保存并自检</button>
@@ -125,8 +125,7 @@ $([ -n "$MSG" ] && printf '<div class="msg %s">%s</div>' "$MSG_CLS" "$(ug_html_e
 </form>
 
 <div class="foot">
-  凭证等于面板登录态，只存在本机数据目录（权限 0600），页面只显示 Token 后四位。<br>
-  面板退出登录、改密码或会话过期后需要重新保存。<br>
+  面板退出登录、改密码或会话过期后需要重新保存；凭证文件权限 0600，页面只显示 Token 后四位。<br>
   <a class="back" href="ws.sh" style="margin-top:12px">‹ 返回投屏容器</a>
 </div>
 
