@@ -4,6 +4,11 @@
 注册进内核，让容器里的 Redroid 能跑起来，并在应用窗口内提供控制页
 （运行状态 / Redroid 控制 / WS 投屏容器 / 日志 四个标签页）。
 
+WS 投屏页支持「带 Token 直开」：手机直接打开 `app-<端口>-…` 会跳登录页且无法输密码，
+所以在页面上保存一次面板凭证（粘贴浏览器 F12 的 Copy as cURL），之后点「生成直开链接」
+用 `dockerToken` 换一次性链接，60 秒内有效、点开即进投屏页，不用改 UA、不用登录。
+凭证只落在数据目录 `ugcred.conf`（0600），页面只回显 Token 后四位。
+
 当前产物：`arm64_nasync_com.ridewind.kmodloader_1.0.0.0023.upk`（见 Release）。
 
 ## 单容器结构

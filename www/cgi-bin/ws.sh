@@ -2,6 +2,8 @@
 # ws-scrcpy-web 容器页：状态、端口、域名白名单与部署操作
 set -u
 
+. "$(dirname "$0")/_ugcommon.sh"
+
 DATA_DIR="${DATA_DIR:-/data}"
 CONF="$DATA_DIR/redroid.conf"
 WCONF="$DATA_DIR/ws.conf"
@@ -55,12 +57,17 @@ if [ "${REQUEST_METHOD:-GET}" = "POST" ] && [ "${CONTENT_LENGTH:-0}" -gt 0 ]; th
     done
     IFS="$old_ifs"
 
-    [ -n "$F_WPORT" ] && WS_PORT="$F_WPORT"
-    [ -n "$F_WDOM" ] && WS_DOMAINS="$F_WDOM"
-    # 复选框未勾选时不会提交，因此按 0 处理
-    case "$F_RADMIN" in
-        1|on) REMOTE_ADMIN="1" ;;
-        *) REMOTE_ADMIN="0" ;;
+    # 只有设置类动作才落盘；生成 token 链接不能顺带把端口/白名单/开关写成默认值
+    case "$ACTION" in
+        wss_*)
+            [ -n "$F_WPORT" ] && WS_PORT="$F_WPORT"
+            [ -n "$F_WDOM" ] && WS_DOMAINS="$F_WDOM"
+            # 复选框未勾选时不会提交，因此按 0 处理
+            case "$F_RADMIN" in
+                1|on) REMOTE_ADMIN="1" ;;
+                *) REMOTE_ADMIN="0" ;;
+            esac
+            ;;
     esac
 fi
 
@@ -69,6 +76,17 @@ case "$ACTION" in
     wss_stop) write_wsconf; docker stop "$WSS" >/dev/null 2>&1 ;;
     wss_remove) write_wsconf; docker rm -f "$WSS" >/dev/null 2>&1 ;;
 esac
+
+# 带 token 直开：用保存的面板凭证向 dockerToken 换一次性链接，目标端口就是当前投屏端口
+ug_load
+MINT_URL=""; MINT_MSG=""
+if [ "$ACTION" = "wsmint" ]; then
+    if res="$(ug_mint "$WS_PORT")"; then
+        MINT_URL="${res#OK }"
+    else
+        MINT_MSG="${res#ERR }"
+    fi
+fi
 
 state_of() {
     n="$1"
@@ -119,6 +137,28 @@ case "$HOST" in
 esac
 [ -z "$WS_URL" ] && [ -n "$HOST" ] && WS_URL="http://${HOST}:${WS_PORT}"
 
+if [ "$UG_SAVED" = "1" ]; then
+    CRED_STATE='<span class="on">已保存</span>'
+    CRED_TIP="面板 ${UG_HOST} · 保存于 ${UG_TS}"
+else
+    CRED_STATE='<span class="off">未保存</span>'
+    CRED_TIP="还没有保存面板凭证，先点下面的「凭证设置」录一次"
+fi
+
+MINT_BLOCK=""
+if [ -n "$MINT_URL" ]; then
+    MINT_BLOCK="<div class=\"mintbox\">
+      <input type=\"text\" id=\"mintUrl\" readonly value=\"$(ug_html_escape "$MINT_URL")\">
+      <div class=\"btns\">
+        <a class=\"btnline primary\" href=\"$(ug_html_escape "$MINT_URL")\" target=\"_blank\" rel=\"noopener\">直接打开</a>
+        <button type=\"button\" id=\"copyBtn\" class=\"ghost\" onclick=\"copyMint()\">复制</button>
+      </div>
+      <div class=\"hint\">60 秒内有效、点开一次即失效；过期就再点一次「生成直开链接」。</div>
+    </div>"
+elif [ -n "$MINT_MSG" ]; then
+    MINT_BLOCK="<div class=\"err\">$(ug_html_escape "$MINT_MSG")</div>"
+fi
+
 echo "Content-Type: text/html; charset=utf-8"
 echo "Cache-Control: no-store"
 echo ""
@@ -146,6 +186,14 @@ cat <<EOF
     border:1px solid #2a3040;border-radius:8px;cursor:pointer;font-size:13px;}
   .chk input{width:20px;height:20px;accent-color:#2565d8;flex:0 0 auto;}
   .chk span{flex:1;}
+  .btnline{flex:1 1 42%;min-height:42px;display:flex;align-items:center;justify-content:center;
+    background:#2a3040;color:#e6e9ef;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;}
+  .btnline.primary{background:#2565d8;color:#fff;}
+  .mintbox{margin-top:8px;padding:10px;background:#12161b;border:1px solid #2a3040;border-radius:8px;}
+  .mintbox input{width:100%;box-sizing:border-box;background:#0d1116;color:#9fb4d6;
+    border:1px solid #2a3040;border-radius:8px;padding:9px 10px;font:12px/1.5 ui-monospace,monospace;}
+  .err{margin-top:8px;padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.6;
+    background:#33171a;color:#f18b93;border:1px solid #4d2126;}
   .foot{margin-top:16px;color:#6f7887;font-size:11px;border-top:1px solid #232830;padding-top:8px;}
 </style></head><body>
 
@@ -159,6 +207,18 @@ cat <<EOF
 <div class="row"><span class="k">远程客户端管理</span>
   <span class="$([ "$RA_LIVE" = "已开启" ] && echo on || echo off)">$RA_LIVE</span></div>
 <div class="row"><span class="k">数据目录</span><span class="v">${DBASE}/wsdata</span></div>
+
+<div class="sec">带 Token 直开投屏</div>
+<div class="row"><span class="k">绿联凭证</span><span class="v">$CRED_STATE</span></div>
+<div class="hint">$CRED_TIP</div>
+$MINT_BLOCK
+<form method="post" action="ws.sh">
+  <div class="btns">
+    <button type="submit" name="action" value="wsmint">生成直开链接</button>
+    <a class="btnline" href="ugcred.sh">凭证设置</a>
+  </div>
+</form>
+<div class="hint">手机直接打开上面的「访问地址」会跳登录页且没法输密码，用这里换出的链接可以免登录进入。链接对应端口 ${WS_PORT}，改端口后重新生成即可。</div>
 
 <form method="post" action="ws.sh">
   <div class="sec">宿主端口</div>
@@ -183,6 +243,30 @@ cat <<EOF
 </form>
 
 <div class="foot">重建会按新端口与白名单重新起容器，/wsdata 数据保留；日志在“日志”页签查看。</div>
+
+<script>
+function copyMint(){
+  var i = document.getElementById('mintUrl');
+  if(!i) return;
+  var ok = false;
+  i.removeAttribute('readonly');
+  i.select();
+  i.setSelectionRange(0, 99999);
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  if(ok) { i.blur(); }
+  else if(navigator.clipboard){
+    navigator.clipboard.writeText(i.value).then(function(){ done(); }, function(){});
+  }
+  i.setAttribute('readonly','readonly');
+  if(ok) done();
+  function done(){
+    var b = document.getElementById('copyBtn');
+    if(!b) return;
+    b.textContent = '已复制';
+    setTimeout(function(){ b.textContent = '复制'; }, 1500);
+  }
+}
+</script>
 
 </body></html>
 EOF
