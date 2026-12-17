@@ -100,9 +100,15 @@ cat <<EOF
   .msg.ok{background:#12301f;color:#7fdca6;border:1px solid #1d4a31;}
   .msg.warn{background:#33280f;color:#f0c463;border:1px solid #4d3a12;}
   .msg.bad{background:#33171a;color:#f18b93;border:1px solid #4d2126;}
+  .back{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 12px;
+    background:#2a3040;color:#e6e9ef;border-radius:8px;font-size:14px;font-weight:600;
+    text-decoration:none;}
+  .back:active{background:#333b4d;}
   .foot{margin-top:16px;color:#6f7887;font-size:11px;border-top:1px solid #232830;padding-top:8px;}
   code{color:#9fb4d6;word-break:break-all;}
 </style></head><body>
+
+<a class="back" href="ws.sh">‹ 返回投屏容器</a>
 
 <div class="row"><span class="k">凭证状态</span><span class="v">$STATUS</span></div>
 <div class="row"><span class="k">面板地址</span><span class="v">$HOST_SHOW</span></div>
@@ -128,7 +134,7 @@ $([ -n "$MSG" ] && printf '<div class="msg %s">%s</div>' "$MSG_CLS" "$(ug_html_e
 <div class="foot">
   凭证等于面板登录态，只存在本机数据目录（权限 0600），页面只显示 Token 后四位。<br>
   面板退出登录、改密码或会话过期后需要重新保存。<br>
-  <a href="ws.sh">← 返回投屏容器</a>
+  <a class="back" href="ws.sh" style="margin-top:12px">‹ 返回投屏容器</a>
 </div>
 
 </body></html>
