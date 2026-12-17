@@ -14,9 +14,11 @@ for kv in $(printf '%s' "${QUERY_STRING:-}" | tr '&' ' '); do
     [ "${kv%%=*}" = "port" ] && PORT="$(urldecode "${kv#*=}")"
 done
 case "$PORT" in ""|*[!0-9]*) PORT="" ;; esac
-if [ -z "$PORT" ] && [ -f "$DATA_DIR/ws.conf" ]; then
+DIRECT_HOST=""
+if [ -f "$DATA_DIR/ws.conf" ]; then
     while IFS='=' read -r k v; do
-        [ "$k" = "PORT" ] && [ -n "$v" ] && PORT="$v"
+        [ "$k" = "PORT" ] && [ -n "$v" ] && [ -z "$PORT" ] && PORT="$v"
+        [ "$k" = "DIRECT_HOST" ] && [ -n "$v" ] && DIRECT_HOST="$v"
     done <"$DATA_DIR/ws.conf"
 fi
 [ -z "$PORT" ] && PORT="8001"
@@ -33,7 +35,10 @@ case "$HOST" in
         exit 0
         ;;
     *)
-        printf 'Status: 302 Found\r\nLocation: http://%s:%s/\r\n\r\n' "$HOST" "$PORT"
+        # 直连场景优先用配置的直连主机（如 docker bridge 网关），否则用访问用的主机名
+        LAND="$HOST"
+        [ -n "$DIRECT_HOST" ] && LAND="$DIRECT_HOST"
+        printf 'Status: 302 Found\r\nLocation: http://%s:%s/\r\n\r\n' "$LAND" "$PORT"
         exit 0
         ;;
 esac

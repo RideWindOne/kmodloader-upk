@@ -12,6 +12,7 @@ WSS_IMAGE="ridewindone/ws-scrcpy-web:latest"
 WS_PORT="8001"
 WS_DOMAINS="*.ug.link,*.ugdocker.link,*.ugapp.link"
 REMOTE_ADMIN="1"
+DIRECT_HOST=""
 DOCKER_BASE_CONF=""
 
 urldecode() {
@@ -30,6 +31,7 @@ done <"$CONF"
         PORT) [ -n "$v" ] && WS_PORT="$v" ;;
         DOMAINS) [ -n "$v" ] && WS_DOMAINS="$v" ;;
         REMOTE_ADMIN) [ -n "$v" ] && REMOTE_ADMIN="$v" ;;
+        DIRECT_HOST) [ -n "$v" ] && DIRECT_HOST="$v" ;;
     esac
 done <"$WCONF"
 
@@ -38,6 +40,7 @@ write_wsconf() {
         echo "PORT=$WS_PORT"
         echo "DOMAINS=$WS_DOMAINS"
         echo "REMOTE_ADMIN=$REMOTE_ADMIN"
+        [ -n "$DIRECT_HOST" ] && echo "DIRECT_HOST=$DIRECT_HOST"
     } >"$WCONF"
 }
 
